@@ -1,0 +1,112 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Scalable Pre-Vote pledges collection (1 doc per SHA-256 hashed email)
+    match /prevotes/{voteHash} {
+      // Allow single-document lookup by email hash for duplicate check; block listing all voter emails
+      allow get: if true;
+      allow list: if false;
+
+      allow create: if !exists(/databases/$(database)/documents/prevotes/$(voteHash))
+        && request.resource.data.keys().hasOnly([
+          'name',
+          'voterIdentifier',
+          'batch',
+          'voterNumber',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'name',
+          'voterIdentifier',
+          'batch',
+          'voterNumber',
+          'createdAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.voterIdentifier is string
+        && request.resource.data.voterIdentifier.size() >= 5
+        && request.resource.data.voterIdentifier.size() <= 120
+        && request.resource.data.voterIdentifier == request.resource.data.voterIdentifier.lower()
+        && request.resource.data.voterIdentifier.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && request.resource.data.batch in [
+          'SOT 1st Year',
+          'SOT 2nd Year',
+          'SOM 1st Year',
+          'SOM 2nd Year'
+        ]
+        && request.resource.data.voterNumber is int
+        && request.resource.data.voterNumber >= 1
+        && request.resource.data.createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    // Single aggregate stats document (prevote_stats/summary) for O(1) live polling across 300+ voters
+    match /prevote_stats/{summaryId} {
+      allow read: if summaryId == 'summary';
+
+      allow create: if summaryId == 'summary'
+        && request.resource.data.keys().hasOnly([
+          'totalVotes',
+          'b0', 'b1', 'b2', 'b3'
+        ])
+        && request.resource.data.totalVotes == 1;
+
+      allow update: if summaryId == 'summary'
+        && request.resource.data.keys().hasOnly([
+          'totalVotes',
+          'b0', 'b1', 'b2', 'b3'
+        ])
+        && request.resource.data.totalVotes == resource.data.totalVotes + 1;
+
+      allow delete: if false;
+    }
+
+    // Dynamic Campus Idea Wall collection
+    match /ideas/{ideaId} {
+      allow read: if true;
+
+      allow create: if request.resource.data.keys().hasOnly([
+          'author',
+          'category',
+          'idea',
+          'votes',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'author',
+          'category',
+          'idea',
+          'votes',
+          'createdAt'
+        ])
+        && request.resource.data.author is string
+        && request.resource.data.author.size() >= 1
+        && request.resource.data.author.size() <= 50
+        && request.resource.data.category in [
+          'Startup Ideas',
+          'Key Skills',
+          'Events',
+          'Connections'
+        ]
+        && request.resource.data.idea is string
+        && request.resource.data.idea.size() >= 3
+        && request.resource.data.idea.size() <= 220
+        && request.resource.data.votes == 1
+        && request.resource.data.createdAt == request.time;
+
+      // Only allow incrementing/decrementing votes by 1; block editing idea text or author
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
+        && (
+          request.resource.data.votes == resource.data.votes + 1
+          || request.resource.data.votes == resource.data.votes - 1
+        )
+        && request.resource.data.votes >= 0;
+
+      allow delete: if false;
+    }
+  }
+}
