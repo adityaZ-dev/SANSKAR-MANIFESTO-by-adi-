@@ -11,6 +11,14 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         deck: resolve(__dirname, 'deck.html'),
       },
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/firebase')) return 'firebase';
+          if (id.includes('node_modules/framer-motion')) return 'motion';
+          if (id.includes('node_modules/react')) return 'react-vendor';
+          return undefined;
+        },
+      },
     },
   },
 });

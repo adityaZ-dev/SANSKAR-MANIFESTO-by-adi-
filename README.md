@@ -87,9 +87,24 @@ Deploy `firestore.rules` to your Firebase project to enforce:
 
 ---
 
+## Deploy on Vercel
+
+This repository is pre-configured for Vercel via `vercel.json`:
+- **Framework Preset**: Vite
+- **Build Command**: `npm run build`
+- **Output Directory**: `dist`
+- **Routing**: Rewrites `/deck` to `deck.html` and client routes (`/`, `/faqs`, `/ideas`, `/prevote`) to `index.html`.
+
+1. Go to [Vercel](https://vercel.com/new) and import `adityaZ-dev/SANSKAR-MANIFESTO-by-adi-`.
+2. *(Optional)* Add your `.env.example` variables (`VITE_FIREBASE_*`, `VITE_GOOGLE_SHEETS_*`) under **Settings → Environment Variables**.
+3. Click **Deploy**.
+
+---
+
 ## Project Structure
 
 ```text
+├── vercel.json                # Vercel SPA/multi-page rewrites & asset caching headers
 ├── deck.html                  # Standalone 5-slide presentation HTML entry
 ├── index.html                 # Main campaign website HTML entry
 ├── firestore.rules            # Firestore security rules (prevotes, prevote_stats, ideas)
